@@ -5,7 +5,7 @@ After each answer give: original, corrected, natural version, professional versi
 export default async function handler(req, res) {
   const send = (code, error) => res.status(code).json({ error });
   if (req.method !== "POST") return send(405, "Use POST.");
-  const { ANTHROPIC_API_KEY, FIREBASE_API_KEY, FIREBASE_PROJECT_ID } = process.env;
+  const { GEMINI_API_KEY, FIREBASE_API_KEY, FIREBASE_PROJECT_ID } = process.env;
   const token = (req.headers.authorization || "").replace("Bearer ", "");
   try {
     const check = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`,
@@ -23,12 +23,17 @@ export default async function handler(req, res) {
     if (clean[0].role !== "user") clean.unshift({ role: "user", content: "Continue my lesson." });
     const custom = (await read("settings/coach")).fields?.prompt?.stringValue;
 
-    const ai = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: "claude-sonnet-5-6", max_tokens: 3000, messages: clean,
-        system: `${custom || DEFAULT}\nLearner name: ${account.displayName || "Learner"}.\nLearning record so far: ${String(record).slice(0, 2000)}\nEnd every reply with <record>short updated record: level, lessons, vocabulary, common mistakes, weak areas</record>.` }) });
+    const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+    const system = `${custom || DEFAULT}\nLearner name: ${account.displayName || "Learner"}.\nLearning record so far: ${String(record).slice(0, 2000)}\nEnd every reply with <record>short updated record: level, lessons, vocabulary, common mistakes, weak areas</record>.`;
+    const ai = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] },
+        contents: clean.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+        generationConfig: { maxOutputTokens: 8192 } }) });
     const data = await ai.json();
-    if (!ai.ok) { console.error(data); return send(502, "Gemini error " + ai.status + ": " + (data.error?.message || "unknown")); }    const text = data.content.filter(c => c.type === "text").map(c => c.text).join("");
+    if (!ai.ok) { console.error(data); return send(502, "Gemini error " + ai.status + ": " + (data.error?.message || "unknown")); }
+    const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+    if (!text) return send(502, "The coach sent no answer. Try again.");
     const [reply, rest = ""] = text.split("<record>");
     res.status(200).json({ reply: reply.trim(), record: rest.split("</record>")[0].trim() });
   } catch (e) { console.error(e); send(500, "Server error. Try again."); }
