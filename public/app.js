@@ -5,19 +5,18 @@ import { firebaseConfig, ADMIN_EMAIL } from "./config.js";
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
-let user, messages = [], record = "", busy = false;
+let user, messages = [], record = "", mode = "", busy = false;
 
 const fail = e => { $("msg").textContent = "Something went wrong: " + e.message; };
 const show = page => ["home","coach","admin"].forEach(p => $(p).hidden = p !== page);
 const login = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(fail);
 $("auth").onclick = () => user ? signOut(auth) : login();
-$("start").onclick = () => user ? show("coach") : login();
 $("tabHome").onclick = () => show("home");
 $("tabCoach").onclick = () => show("coach");
 $("tabAdmin").onclick = () => { show("admin"); loadAdmin().catch(fail); };
 
 onAuthStateChanged(auth, async u => {
-  user = u; messages = []; record = ""; $("msg").textContent = "";
+  user = u; messages = []; record = ""; mode = ""; $("msg").textContent = "";
   $("auth").textContent = u ? "Sign out" : "Sign in with Google";
   $("tabCoach").hidden = !u;
   $("tabAdmin").hidden = !(u && u.email === ADMIN_EMAIL);
@@ -28,7 +27,7 @@ onAuthStateChanged(auth, async u => {
     if (snap.exists()) await updateDoc(ref, info);
     else await setDoc(ref, { ...info, blocked: false, answers: 0 });
     const chat = (await getDoc(doc(db, "chats", u.uid))).data();
-    messages = chat?.messages || []; record = chat?.record || "";
+    messages = chat?.messages || []; record = chat?.record || ""; mode = chat?.mode || "";
     draw(); show("coach");
     if (!messages.length) await ask("Start my English coaching.");
   } catch (e) { fail(e); }
@@ -36,7 +35,7 @@ onAuthStateChanged(auth, async u => {
 
 function draw() {
   $("chat").replaceChildren(...messages.map(m => {
-    const d = document.createElement("div"); d.className = m.role; d.textContent = m.content; return d;
+    const d = document.createElement("div"); d.className = m.role; d.dir = "auto"; d.textContent = m.content; return d;
   }));
   $("record").textContent = record || "No record yet.";
   const scores = messages.flatMap(m => m.role === "assistant" ? [...m.content.matchAll(/(?:Grammar|Vocabulary|Sentence structure|Natural communication):\D{0,5}(\d+)\s*\/\s*10/gi)].map(x => +x[1]) : []);
@@ -51,19 +50,37 @@ async function ask(text) {
   try {
     const res = await fetch("/api/chat", { method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + await user.getIdToken() },
-      body: JSON.stringify({ messages: next.slice(-19), record }) });
+      body: JSON.stringify({ messages: next.slice(-19), record, mode }) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
     if (user?.uid !== uid) return;
     messages = [...next, { role: "assistant", content: data.reply }].slice(-60);
     record = data.record || record;
     $("input").value = ""; draw();
-    await setDoc(doc(db, "chats", uid), { messages, record });
+    await setDoc(doc(db, "chats", uid), { messages, record, mode });
     await updateDoc(doc(db, "users", uid), { answers: increment(1), lastActive: serverTimestamp() });
   } catch (e) { fail(e); }
   finally { busy = false; $("send").disabled = false; }
 }
 $("send").onclick = () => ask($("input").value.trim());
+
+function chips(box, items, make) {
+  $(box).replaceChildren(...items.map(name => {
+    const b = document.createElement("button"); b.textContent = name;
+    b.onclick = () => { if (busy) return; const [m, text] = make(name); mode = m; ask(text); };
+    return b;
+  }));
+}
+chips("roles", ["Student and teacher","Teacher and student","Doctor and patient","Patient and doctor","Shopkeeper and customer","Customer and shopkeeper","Job interviewer and candidate","Principal and HOD","Waiter and guest","Bank officer and client","Immigration officer and traveller","Hotel receptionist and guest","Police officer and citizen","Phone call with a friend"],
+  n => { const [ai, me] = n.split(" and "); const text = me ? `Role-play: you are the ${ai}, I am the ${me}.` : `Role-play: ${n}.`;
+    return [text + " Stay in character, one short line or question at a time. After my reply, give a brief correction, then continue. Skip scores.", text]; });
+chips("tenses", ["Present Simple","Present Continuous","Present Perfect","Present Perfect Continuous","Past Simple","Past Continuous","Past Perfect","Past Perfect Continuous","Future Simple","Future Continuous","Future Perfect","Future Perfect Continuous"],
+  n => [`Tense lesson: ${n}. Explain use, structure (positive, negative, question), Urdu meaning and 3 examples, then give one exercise at a time.`, `Teach me the ${n} tense.`]);
+chips("paras", ["Daily life","Education","Technology","Health","Travel","Workplace","A short story"],
+  n => [`Reading practice: write an original paragraph of 150 to 250 words about ${n} at the learner's level, then list 5 hard words with Urdu meanings and ask one comprehension question at a time.`, `Give me a long paragraph to practise: ${n}.`]);
+const free = document.createElement("button"); free.textContent = "Back to normal lesson";
+free.onclick = () => { if (!busy) { mode = ""; ask("Continue my normal lesson."); } };
+$("chat").before(free);
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 $("mic").hidden = !SR;

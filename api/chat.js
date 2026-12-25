@@ -17,21 +17,24 @@ export default async function handler(req, res) {
     const profile = (await read("users/" + account.localId)).fields;
     if (!profile || profile.blocked?.booleanValue !== false) return send(403, "Your account cannot use the coach.");
 
-    const { messages, record = "" } = req.body || {};
+    const { messages, record = "", mode = "" } = req.body || {};
     if (!Array.isArray(messages) || !messages.length || messages.length > 19) return send(400, "Invalid message.");
     const clean = messages.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content).slice(0, 6000) }));
     if (clean[0].role !== "user") clean.unshift({ role: "user", content: "Continue my lesson." });
     const custom = (await read("settings/coach")).fields?.prompt?.stringValue;
 
     const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-    const system = `${custom || DEFAULT}\nLearner name: ${account.displayName || "Learner"}.\nLearning record so far: ${String(record).slice(0, 2000)}\nEnd every reply with <record>short updated record: level, lessons, vocabulary, common mistakes, weak areas</record>.`;
-    const ai = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST",
+    const language = "Language rule: use only English and Urdu. Write Urdu only in Urdu (Perso-Arabic) script with natural Pakistani Urdu words. Never use Hindi, Devanagari or Hindi vocabulary.";
+    const system = `${custom || DEFAULT}\n${language}\nCurrent practice (overrides the normal lesson format): ${String(mode).slice(0, 400) || "normal lesson"}\nLearner name: ${account.displayName || "Learner"}.\nLearning record so far: ${String(record).slice(0, 2000)}\nEnd every reply with <record>short updated record: level, lessons, vocabulary, common mistakes, weak areas</record>.`;
+    const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] },
         contents: clean.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
         generationConfig: { maxOutputTokens: 8192 } }) });
+    let ai = await call(model);
+    if (ai.status === 503) ai = await call("gemini-3.5-flash-lite");
     const data = await ai.json();
-    if (!ai.ok) { console.error(data); return send(502, "Gemini error " + ai.status + ": " + (data.error?.message || "unknown")); }
+    if (!ai.ok) { console.error(data); return send(502, [429, 503].includes(ai.status) ? "The coach is busy. Try again in a minute." : "The coach is unavailable (error " + ai.status + ")."); }
     const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
     if (!text) return send(502, "The coach sent no answer. Try again.");
     const [reply, rest = ""] = text.split("<record>");

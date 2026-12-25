@@ -1,30 +1,29 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Speak Up English Coach</title><link rel="stylesheet" href="style.css"></head><body>
+<title>English Speaking Coach for Urdu Speakers | Speak Up</title>
+<meta name="description" content="Practise English speaking, grammar and professional communication with an AI coach. Simple lessons, instant corrections and Urdu help, from beginner to advanced.">
+<meta name="robots" content="index,follow"><link rel="canonical" href="__SITE__/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Speak Up">
+<meta property="og:title" content="English Speaking Coach for Urdu Speakers | Speak Up"><meta property="og:description" content="Practise English speaking, grammar and professional communication with an AI coach. Simple lessons, instant corrections and Urdu help, from beginner to advanced.">
+<meta property="og:url" content="__SITE__/"><meta property="og:image" content="__SITE__/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#14306b">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Speak Up English Coach", "url": "__SITE__/", "description": "Practise English speaking, grammar and professional communication with an AI coach. Simple lessons, instant corrections and Urdu help, from beginner to advanced.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "inLanguage": "en"}</script><link rel="stylesheet" href="style.css"></head><body>
 <header><b>Speak Up</b><nav>
 <button id="tabHome">Home</button><button id="tabCoach" hidden>My lessons</button><button id="tabAdmin" hidden>Admin</button>
 <button id="auth" class="primary">Sign in with Google</button></nav></header>
 <p id="msg" role="alert"></p>
 
 <main id="home">
-<h1>Speak English with confidence, at work and in daily life</h1>
-<p>A personal coach that asks one question at a time, corrects your mistakes and remembers your progress. Simple English, with Urdu help when you need it.</p>
-<button id="start" class="primary">Sign up with Google</button>
-<p class="fix"><s>I am teach programming since five years.</s><br>I have been teaching programming for five years.</p>
-<h2>Five levels</h2>
-<ol>
-<li><b>Beginner:</b> sounds, sentences, is/am/are, greetings, present tenses.</li>
-<li><b>Elementary:</b> past and future, modals, prepositions, polite requests.</li>
-<li><b>Intermediate:</b> all tenses, conditionals, phrasal verbs, opinions.</li>
-<li><b>Professional:</b> meetings, presentations, feedback, talking to the Principal.</li>
-<li><b>Advanced:</b> public speaking, negotiation, leadership, interviews.</li>
-</ol>
-<h2>Practise real situations</h2>
-<p>Shopping and doctor visits, staff meetings and classrooms, business calls, airports and hotels, job interviews.</p>
+<section class="hero"><h1>Speak English with confidence</h1><p>Your personal coach for daily life, study and work, with simple English and Urdu help.</p><p class="fix"><s>I am teach since five years.</s><br>I have been teaching for five years.</p><p>Use <b>Sign in with Google</b> at the top to begin.</p></section>
+<h2>What you can practise</h2><div class="grid"><article><span>🎭</span><h3>Real-life role-play</h3><p>Be a student, teacher, doctor, patient, customer and more.</p></article><article><span>⏳</span><h3>All 12 tenses</h3><p>Learn any tense with Urdu help and practice.</p></article><article><span>📖</span><h3>Paragraph reading</h3><p>Read, listen and answer questions.</p></article><article><span>💼</span><h3>Professional English</h3><p>Meetings, interviews and presentations.</p></article><article><span>✅</span><h3>Instant corrections</h3><p>See your mistake, the right sentence and why.</p></article><article><span>📈</span><h3>Your progress</h3><p>Scores and a learning record saved for you.</p></article></div>
 </main>
 
 <main id="coach" hidden>
 <p id="stats"></p>
+<details open><summary>🎭 Role-play</summary><div id="roles" class="chips"></div></details>
+<details><summary>⏳ Tenses</summary><div id="tenses" class="chips"></div></details>
+<details><summary>📖 Long paragraphs (optional)</summary><div id="paras" class="chips"></div></details>
 <div id="chat" aria-live="polite"></div>
 <textarea id="input" rows="3" maxlength="1500" placeholder="Write your answer in English"></textarea>
 <div class="row"><button id="mic">Speak</button><button id="listen">Listen to coach</button><button id="send" class="primary">Send answer</button></div>
