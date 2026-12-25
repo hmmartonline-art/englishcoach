@@ -17,6 +17,13 @@ export default async function handler(req, res) {
     const profile = (await read("users/" + account.localId)).fields;
     if (!profile || profile.blocked?.booleanValue !== false) return send(403, "Your account cannot use the coach.");
 
+    const day = Math.floor((Date.now() + 18e6) / 864e5), used = (await read("usage/" + account.localId)).fields;
+    const count = Number(used?.day?.integerValue) === day ? Number(used.count.integerValue) : 0;
+    if (count >= Number(process.env.DAILY_LIMIT || 30)) return send(429, "You reached today's limit. Come back tomorrow!");
+    const saved = await fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/usage/${account.localId}`,
+      { method: "PATCH", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ fields: { day: { integerValue: String(day) }, count: { integerValue: String(count + 1) } } }) });
+    if (!saved.ok) return send(500, "Daily limit check failed. Publish the new database rules.");
     const { messages, record = "", mode = "" } = req.body || {};
     if (!Array.isArray(messages) || !messages.length || messages.length > 19) return send(400, "Invalid message.");
     const clean = messages.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content).slice(0, 6000) }));
@@ -25,7 +32,7 @@ export default async function handler(req, res) {
 
     const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
     const language = "Language rule: use only English and Urdu. Write Urdu only in Urdu (Perso-Arabic) script with natural Pakistani Urdu words. Never use Hindi, Devanagari or Hindi vocabulary.";
-    const system = `${custom || DEFAULT}\n${language}\nCurrent practice (overrides the normal lesson format): ${String(mode).slice(0, 400) || "normal lesson"}\nLearner name: ${account.displayName || "Learner"}.\nLearning record so far: ${String(record).slice(0, 2000)}\nEnd every reply with <record>short updated record: level, lessons, vocabulary, common mistakes, weak areas</record>.`;
+    const system = `${custom || DEFAULT}\n${language}\nCurrent practice (overrides the normal lesson format): ${String(mode).slice(0, 400) || "normal lesson"}\nLearner name: ${account.displayName || "Learner"}.\nLearning record so far: ${String(record).slice(0, 2000)}\nEnd every reply with <record>short updated record: level, lessons, vocabulary, common mistakes, weak areas</record>. If you taught new words, then add <words>english = Urdu; english = Urdu</words>.`;
     const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] },
@@ -37,7 +44,8 @@ export default async function handler(req, res) {
     if (!ai.ok) { console.error(data); return send(502, [429, 503].includes(ai.status) ? "The coach is busy. Try again in a minute." : "The coach is unavailable (error " + ai.status + ")."); }
     const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
     if (!text) return send(502, "The coach sent no answer. Try again.");
-    const [reply, rest = ""] = text.split("<record>");
-    res.status(200).json({ reply: reply.trim(), record: rest.split("</record>")[0].trim() });
+    const words = (text.match(/<words>([\s\S]*?)<\/words>/)?.[1] || "").split(";").map(p => p.split("=")).filter(p => p[1]).map(([en, ur]) => ({ en: en.trim(), ur: ur.trim() })).slice(0, 8);
+    const [reply, rest = ""] = text.replace(/<words>[\s\S]*?(<\/words>|$)/, "").split("<record>");
+    res.status(200).json({ reply: reply.trim(), record: rest.split("</record>")[0].trim(), words });
   } catch (e) { console.error(e); send(500, "Server error. Try again."); }
 }

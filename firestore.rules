@@ -7,8 +7,17 @@ service cloud.firestore {
       && request.auth.token.email == "hmmartonline@gmail.com"; }
     match /users/{uid} {
       allow read: if mine(uid) || admin();
-      allow create: if mine(uid) && request.resource.data.blocked == false;
-      allow update: if admin() || (mine(uid) && request.resource.data.blocked == resource.data.blocked);
+      allow create: if mine(uid) && request.resource.data.blocked == false
+        && !request.resource.data.keys().hasAny(['batch', 'cert']);
+      allow update: if admin() || (mine(uid) && request.resource.data.blocked == resource.data.blocked
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['batch', 'cert']));
+    }
+    match /usage/{uid} {
+      function today() { return (request.time.toMillis() + 18000000) / 86400000; }
+      allow read: if mine(uid);
+      allow create: if mine(uid) && request.resource.data.day == today() && request.resource.data.count == 1;
+      allow update: if mine(uid) && request.resource.data.day == today()
+        && request.resource.data.count == (resource.data.day == today() ? resource.data.count + 1 : 1);
     }
     match /chats/{uid} {
       allow read: if mine(uid) || admin();

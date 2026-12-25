@@ -14,6 +14,7 @@
 <button id="auth" class="primary">Sign in with Google</button></nav></header>
 <p id="msg" role="alert"></p>
 
+<div class="layout"><aside id="side"></aside><div>
 <main id="home">
 <section class="hero"><h1>Speak English with confidence</h1><p>Your personal coach for daily life, study and work, with simple English and Urdu help.</p><p class="fix"><s>I am teach since five years.</s><br>I have been teaching for five years.</p><p>Use <b>Sign in with Google</b> at the top to begin.</p></section>
 <h2>What you can practise</h2><div class="grid"><article><span>🎭</span><h3>Real-life role-play</h3><p>Be a student, teacher, doctor, patient, customer and more.</p></article><article><span>⏳</span><h3>All 12 tenses</h3><p>Learn any tense with Urdu help and practice.</p></article><article><span>📖</span><h3>Paragraph reading</h3><p>Read, listen and answer questions.</p></article><article><span>💼</span><h3>Professional English</h3><p>Meetings, interviews and presentations.</p></article><article><span>✅</span><h3>Instant corrections</h3><p>See your mistake, the right sentence and why.</p></article><article><span>📈</span><h3>Your progress</h3><p>Scores and a learning record saved for you.</p></article></div>
@@ -21,12 +22,14 @@
 
 <main id="coach" hidden>
 <p id="stats"></p>
-<details open><summary>🎭 Role-play</summary><div id="roles" class="chips"></div></details>
-<details><summary>⏳ Tenses</summary><div id="tenses" class="chips"></div></details>
-<details><summary>📖 Long paragraphs (optional)</summary><div id="paras" class="chips"></div></details>
+<p id="homework"></p>
 <div id="chat" aria-live="polite"></div>
 <textarea id="input" rows="3" maxlength="1500" placeholder="Write your answer in English"></textarea>
 <div class="row"><button id="mic">Speak</button><button id="listen">Listen to coach</button><button id="send" class="primary">Send answer</button></div>
+<details id="progress"><summary>📈 Streak and progress</summary><p id="streak"></p><div id="bars"></div></details>
+<details id="vocab"><summary>📒 Vocabulary notebook</summary><p>Tap a card to see the Urdu meaning.</p><div id="cards" class="chips"></div></details>
+<details id="say"><summary>🎤 Pronunciation practice</summary><input id="target" value="Could you please explain this topic again?"><div class="row"><button id="hear">Listen</button><button id="next">Next sentence</button><button id="try">Speak now</button></div><p id="result"></p></details>
+<details id="cert"><summary>🏆 Certificate</summary><div id="certificate">Take a level test. Your teacher reviews it and awards your certificate.</div><button id="print" hidden>Print or save PDF</button></details>
 <details><summary>My learning record</summary><pre id="record">No record yet.</pre></details>
 </main>
 
@@ -34,9 +37,12 @@
 <h2>Learners</h2><p id="totals"></p>
 <div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Answers</th><th>Last active</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
 <pre id="view" hidden></pre>
+<h2>Class homework</h2><input id="batch" placeholder="Class name, e.g. CIT-1"><textarea id="task" rows="3" placeholder="Homework"></textarea><button id="assign">Save homework</button>
 <h2>Coach instructions</h2>
 <p>Leave empty to use the built-in teaching rules.</p>
 <textarea id="prompt" rows="8" maxlength="8000"></textarea>
 <button id="save" class="primary">Save instructions</button>
 </main>
+</div></div>
+<footer><a href="/privacy.html">Privacy and contact</a></footer>
 <script type="module" src="app.js"></script></body></html>
