@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speak Up English Coach</title><link rel="stylesheet" href="style.css"></head><body>
+<header><b>Speak Up</b><nav>
+<button id="tabHome">Home</button><button id="tabCoach" hidden>My lessons</button><button id="tabAdmin" hidden>Admin</button>
+<button id="auth" class="primary">Sign in with Google</button></nav></header>
+<p id="msg" role="alert"></p>
+
+<main id="home">
+<h1>Speak English with confidence, at work and in daily life</h1>
+<p>A personal coach that asks one question at a time, corrects your mistakes and remembers your progress. Simple English, with Urdu help when you need it.</p>
+<button id="start" class="primary">Sign up with Google</button>
+<p class="fix"><s>I am teach programming since five years.</s><br>I have been teaching programming for five years.</p>
+<h2>Five levels</h2>
+<ol>
+<li><b>Beginner:</b> sounds, sentences, is/am/are, greetings, present tenses.</li>
+<li><b>Elementary:</b> past and future, modals, prepositions, polite requests.</li>
+<li><b>Intermediate:</b> all tenses, conditionals, phrasal verbs, opinions.</li>
+<li><b>Professional:</b> meetings, presentations, feedback, talking to the Principal.</li>
+<li><b>Advanced:</b> public speaking, negotiation, leadership, interviews.</li>
+</ol>
+<h2>Practise real situations</h2>
+<p>Shopping and doctor visits, staff meetings and classrooms, business calls, airports and hotels, job interviews.</p>
+</main>
+
+<main id="coach" hidden>
+<p id="stats"></p>
+<div id="chat" aria-live="polite"></div>
+<textarea id="input" rows="3" maxlength="1500" placeholder="Write your answer in English"></textarea>
+<div class="row"><button id="mic">Speak</button><button id="listen">Listen to coach</button><button id="send" class="primary">Send answer</button></div>
+<details><summary>My learning record</summary><pre id="record">No record yet.</pre></details>
+</main>
+
+<main id="admin" hidden>
+<h2>Learners</h2><p id="totals"></p>
+<div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Answers</th><th>Last active</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+<pre id="view" hidden></pre>
+<h2>Coach instructions</h2>
+<p>Leave empty to use the built-in teaching rules.</p>
+<textarea id="prompt" rows="8" maxlength="8000"></textarea>
+<button id="save" class="primary">Save instructions</button>
+</main>
+<script type="module" src="app.js"></script></body></html>

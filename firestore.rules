@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function mine(uid) { return signedIn() && request.auth.uid == uid; }
+    function admin() { return signedIn() && request.auth.token.email_verified
+      && request.auth.token.email == "hmmartonline@gmail.com"; }
+    match /users/{uid} {
+      allow read: if mine(uid) || admin();
+      allow create: if mine(uid) && request.resource.data.blocked == false;
+      allow update: if admin() || (mine(uid) && request.resource.data.blocked == resource.data.blocked);
+    }
+    match /chats/{uid} {
+      allow read: if mine(uid) || admin();
+      allow create, update: if mine(uid);
+      allow delete: if admin();
+    }
+    match /settings/{id} {
+      allow read: if signedIn();
+      allow write: if admin();
+    }
+  }
+}
