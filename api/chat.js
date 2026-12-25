@@ -28,8 +28,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({ model: "claude-sonnet-5-6", max_tokens: 3000, messages: clean,
         system: `${custom || DEFAULT}\nLearner name: ${account.displayName || "Learner"}.\nLearning record so far: ${String(record).slice(0, 2000)}\nEnd every reply with <record>short updated record: level, lessons, vocabulary, common mistakes, weak areas</record>.` }) });
     const data = await ai.json();
-    if (!ai.ok) { console.error(data); return send(502, "The coach is unavailable. Try again shortly."); }
-    const text = data.content.filter(c => c.type === "text").map(c => c.text).join("");
+    if (!ai.ok) { console.error(data); return send(502, "Gemini error " + ai.status + ": " + (data.error?.message || "unknown")); }    const text = data.content.filter(c => c.type === "text").map(c => c.text).join("");
     const [reply, rest = ""] = text.split("<record>");
     res.status(200).json({ reply: reply.trim(), record: rest.split("</record>")[0].trim() });
   } catch (e) { console.error(e); send(500, "Server error. Try again."); }
