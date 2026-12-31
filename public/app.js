@@ -6,6 +6,7 @@ import roles from "./roles.js";
 const today = () => Math.floor((Date.now() + 18e6) / 864e5);
 let stats = {}, words = [], kind = "", voice = false, rec;
 
+
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
 let user, messages = [], record = "", mode = "", busy = false;
