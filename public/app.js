@@ -10,8 +10,7 @@ const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestor
 const $ = id => document.getElementById(id);
 let user, messages = [], record = "", mode = "", busy = false;
 
-const fail = e => { $("msg").textContent = "Something went wrong: " + e.message; };
-const show = page => ["home","coach","admin"].forEach(p => $(p).hidden = p !== page);
+const fail = e => { $("msg").textContent = "Something went wrong: " + e.message + " | Domain: " + location.hostname + " | Project: " + firebaseConfig.projectId; };const show = page => ["home","coach","admin"].forEach(p => $(p).hidden = p !== page);
 const login = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(fail);
 $("auth").onclick = () => user ? signOut(auth) : login();
 $("tabHome").onclick = () => show("home");
