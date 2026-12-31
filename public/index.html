@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>English Speaking Coach for Urdu Speakers | Speak Up</title>
+<title>English Speaking Coach for Urdu Speakers | Speakswise</title>
 <meta name="description" content="Practise English speaking, grammar and professional communication with an AI coach. Simple lessons, instant corrections and Urdu help, from beginner to advanced.">
 <meta name="robots" content="index,follow"><link rel="canonical" href="__SITE__/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Speak Up">
-<meta property="og:title" content="English Speaking Coach for Urdu Speakers | Speak Up"><meta property="og:description" content="Practise English speaking, grammar and professional communication with an AI coach. Simple lessons, instant corrections and Urdu help, from beginner to advanced.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Speakswise">
+<meta property="og:title" content="English Speaking Coach for Urdu Speakers | Speakswise"><meta property="og:description" content="Practise English speaking, grammar and professional communication with an AI coach. Simple lessons, instant corrections and Urdu help, from beginner to advanced.">
 <meta property="og:url" content="__SITE__/"><meta property="og:image" content="__SITE__/og.png">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#14306b">
+<meta name="twitter:card" content="summary_large_image"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#14306b">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Speak Up English Coach", "url": "__SITE__/", "description": "Practise English speaking, grammar and professional communication with an AI coach. Simple lessons, instant corrections and Urdu help, from beginner to advanced.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "inLanguage": "en"}</script><link rel="stylesheet" href="style.css"></head><body>
-<header><b>Speak Up</b><nav>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Speakswise", "url": "__SITE__/", "description": "Practise English speaking, grammar and professional communication with an AI coach. Simple lessons, instant corrections and Urdu help, from beginner to advanced.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "inLanguage": "en"}</script><link rel="stylesheet" href="style.css"></head><body>
+<header><b>Speakswise</b><nav>
 <button id="tabHome">Home</button><button id="tabCoach" hidden>My lessons</button><button id="tabAdmin" hidden>Admin</button>
 <button id="auth" class="primary">Sign in with Google</button></nav></header>
 <p id="msg" role="alert"></p>
@@ -23,8 +24,10 @@
 <main id="coach" hidden>
 <p id="stats"></p>
 <p id="homework"></p>
+<div class="row" id="kind"><b>I am a:</b><button>Student</button><button>Professional</button></div>
+<button id="voice" class="primary">🎙 Start voice conversation</button>
 <div id="chat" aria-live="polite"></div>
-<textarea id="input" rows="3" maxlength="1500" placeholder="Write your answer in English"></textarea>
+<textarea id="input" rows="3" maxlength="4000" placeholder="Write your answer in English"></textarea>
 <div class="row"><button id="mic">Speak</button><button id="listen">Listen to coach</button><button id="send" class="primary">Send answer</button></div>
 <details id="progress"><summary>📈 Streak and progress</summary><p id="streak"></p><div id="bars"></div></details>
 <details id="vocab"><summary>📒 Vocabulary notebook</summary><p>Tap a card to see the Urdu meaning.</p><div id="cards" class="chips"></div></details>

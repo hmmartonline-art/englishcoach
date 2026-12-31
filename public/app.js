@@ -4,7 +4,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, colle
 import { firebaseConfig, ADMIN_EMAIL } from "./config.js";
 import roles from "./roles.js";
 const today = () => Math.floor((Date.now() + 18e6) / 864e5);
-let stats = {}, words = [];
+let stats = {}, words = [], kind = "", voice = false, rec;
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
@@ -19,7 +19,7 @@ $("tabCoach").onclick = () => show("coach");
 $("tabAdmin").onclick = () => { show("admin"); loadAdmin().catch(fail); };
 
 onAuthStateChanged(auth, async u => {
-  user = u; messages = []; record = ""; mode = ""; stats = {}; words = []; showCert(); $("homework").textContent = ""; $("msg").textContent = "";
+  user = u; messages = []; record = ""; mode = ""; stats = {}; words = []; kind = ""; stopVoice(); showCert(); $("homework").textContent = ""; $("msg").textContent = "";
   $("auth").textContent = u ? "Sign out" : "Sign in with Google";
   $("tabCoach").hidden = !u;
   $("tabAdmin").hidden = !(u && u.email === ADMIN_EMAIL);
@@ -30,7 +30,7 @@ onAuthStateChanged(auth, async u => {
     if (snap.exists()) await updateDoc(ref, info);
     else await setDoc(ref, { ...info, blocked: false, answers: 0 });
     const chat = (await getDoc(doc(db, "chats", u.uid))).data();
-    messages = chat?.messages || []; record = chat?.record || ""; mode = chat?.mode || ""; stats = chat?.stats || {}; words = chat?.words || [];
+    messages = chat?.messages || []; record = chat?.record || ""; mode = chat?.mode || ""; stats = chat?.stats || {}; words = chat?.words || []; kind = chat?.kind || "";
     const me = snap.data() || {}; showCert(me.cert, info.name);
     if (me.batch) { const hw = (await getDoc(doc(db, "settings", "hw-" + me.batch))).data(); if (hw?.task) $("homework").textContent = "📌 Homework: " + hw.task; }
     draw(); show("coach");
@@ -39,6 +39,7 @@ onAuthStateChanged(auth, async u => {
 });
 
 function draw() {
+  for (const b of $("kind").querySelectorAll("button")) b.className = b.textContent === kind ? "on" : "";
   $("chat").replaceChildren(...messages.map(m => {
     const d = document.createElement("div"); d.className = m.role; d.dir = "auto"; d.textContent = m.content; return d;
   }));
@@ -68,7 +69,7 @@ async function ask(text) {
   try {
     const res = await fetch("/api/chat", { method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + await user.getIdToken() },
-      body: JSON.stringify({ messages: next.slice(-19), record, mode }) });
+      body: JSON.stringify({ messages: next.slice(-19), record, mode, kind }) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
     if (user?.uid !== uid) return;
@@ -80,9 +81,10 @@ async function ask(text) {
     for (const w of data.words || []) if (!words.some(o => o.en === w.en)) words.push(w);
     words = words.slice(-200);
     $("input").value = ""; draw();
-    await setDoc(doc(db, "chats", uid), { messages, record, mode, stats, words });
+    await setDoc(doc(db, "chats", uid), { messages, record, mode, stats, words, kind });
+    if (voice) speak(data.reply.replace(/[\u0600-\u06FF]+/g, ""), listen);
     await updateDoc(doc(db, "users", uid), { answers: increment(1), lastActive: serverTimestamp() });
-  } catch (e) { fail(e); }
+  } catch (e) { stopVoice(); fail(e); }
   finally { busy = false; $("send").disabled = false; }
 }
 $("send").onclick = () => ask($("input").value.trim());
@@ -121,14 +123,14 @@ $("side").prepend(tools);
 
 function showCert(level, name) {
   $("certificate").className = level ? "won" : "";
-  $("certificate").textContent = level ? `Certificate of Achievement\n${name}\nhas completed the ${level} English level\nSpeak Up English Coach` : "Take a level test. Your teacher reviews it and awards your certificate.";
+  $("certificate").textContent = level ? `Certificate of Achievement\n${name}\nhas completed the ${level} English level\nSpeakswise` : "Take a level test. Your teacher reviews it and awards your certificate.";
   $("print").hidden = !level;
 }
 $("print").onclick = () => print();
 
 const lines = ["Could you please explain this topic again?","I have been teaching for five years.","May I know the price of this shirt?","We will discuss the results in the meeting.","The weather is very pleasant today."];
 let line = 0;
-const speak = text => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = .85; speechSynthesis.speak(u); };
+const speak = (text, done) => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = .85; u.onend = () => done?.(); speechSynthesis.speak(u); };
 $("hear").onclick = () => speak($("target").value);
 $("next").onclick = () => { $("target").value = lines[++line % lines.length]; $("result").textContent = ""; };
 $("try").onclick = () => {
@@ -144,6 +146,40 @@ $("try").onclick = () => {
   r.onerror = e => $("result").textContent = "Microphone: " + e.error;
   r.start();
 };
+for (const b of $("kind").querySelectorAll("button")) b.onclick = async () => {
+  kind = b.textContent; draw();
+  try { await setDoc(doc(db, "chats", user.uid), { kind }, { merge: true }); } catch (e) { fail(e); }
+};
+group("🎒 For Students", ["Ask questions in class","Viva practice","Project presentation","Write an application","Essay correction","CV help","Mock job interview"],
+  n => [`Student practice: ${n}. Guide step by step, one question at a time. Correct any writing and explain why.`, `Help me with: ${n}.`]);
+group("👔 For Professionals", ["Professional email writer","Check my message","Meeting practice","Presentation feedback","Negotiation practice"],
+  n => [`Professional practice: ${n}. If I send text, correct it and give a polished professional version. You only see text, so judge wording, not voice.`, `Help me with: ${n}.`]);
+group("🗂️ Field Vocabulary", ["Teaching","IT","Medicine","Business","Banking"],
+  n => [`Teach ${n} vocabulary, 5 words at a time with Urdu meanings and examples, then one exercise.`, `Teach me ${n} words.`]);
+group("⭐ Daily Practice", ["10-minute daily lesson","Writing checker","Listening practice"],
+  n => [n === "Listening practice" ? "Give a short dialogue, tell me to press Listen, then ask one question at a time." : n === "Writing checker" ? "Writing checker: ask me to paste my text, then correct it and explain each mistake." : "A short 10-minute lesson: one grammar point, 3 words, 3 quick exercises one at a time.", `Start: ${n}.`]);
+
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+function stopVoice() {
+  voice = false; rec?.abort(); speechSynthesis.cancel(); $("voice").textContent = "🎙 Start voice conversation";
+}
+function listen() {
+  if (!voice) return;
+  let heard = false;
+  rec = new Rec(); rec.lang = "en-US";
+  rec.onresult = e => { heard = true; ask(e.results[0][0].transcript); };
+  rec.onend = () => { if (!heard) stopVoice(); };
+  rec.start();
+}
+$("voice").onclick = () => {
+  if (voice) return stopVoice();
+  if (!Rec) return fail(new Error("Voice needs Google Chrome."));
+  if (busy) return;
+  voice = true; $("voice").textContent = "⏹ Stop voice conversation";
+  mode = "Voice conversation: reply in two short simple English sentences, gently correct mistakes, ask one question, no scores.";
+  ask("Let us have a spoken conversation.");
+};
+
 $("assign").onclick = () => {
   const b = $("batch").value.trim(); if (!b) return;
   setDoc(doc(db, "settings", "hw-" + b), { task: $("task").value }).then(() => $("msg").textContent = "Homework saved.").catch(fail);

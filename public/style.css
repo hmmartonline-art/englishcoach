@@ -29,3 +29,4 @@ input{font:inherit;padding:8px;border:2px solid var(--line);border-radius:10px;m
 footer{text-align:center;padding:20px}
 @media(max-width:800px){.layout{display:block}aside{position:static;max-height:45vh}}
 @media print{body *{visibility:hidden}#certificate,#certificate *{visibility:visible}#certificate{position:fixed;inset:20px}}
+#kind{margin:10px 0;align-items:center}#kind .on{background:var(--ink);color:#fff}#voice{margin:6px 0}

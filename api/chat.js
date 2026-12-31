@@ -24,7 +24,7 @@ export default async function handler(req, res) {
       { method: "PATCH", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         body: JSON.stringify({ fields: { day: { integerValue: String(day) }, count: { integerValue: String(count + 1) } } }) });
     if (!saved.ok) return send(500, "Daily limit check failed. Publish the new database rules.");
-    const { messages, record = "", mode = "" } = req.body || {};
+    const { messages, record = "", mode = "", kind = "" } = req.body || {};
     if (!Array.isArray(messages) || !messages.length || messages.length > 19) return send(400, "Invalid message.");
     const clean = messages.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content).slice(0, 6000) }));
     if (clean[0].role !== "user") clean.unshift({ role: "user", content: "Continue my lesson." });
@@ -32,7 +32,7 @@ export default async function handler(req, res) {
 
     const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
     const language = "Language rule: use only English and Urdu. Write Urdu only in Urdu (Perso-Arabic) script with natural Pakistani Urdu words. Never use Hindi, Devanagari or Hindi vocabulary.";
-    const system = `${custom || DEFAULT}\n${language}\nCurrent practice (overrides the normal lesson format): ${String(mode).slice(0, 400) || "normal lesson"}\nLearner name: ${account.displayName || "Learner"}.\nLearning record so far: ${String(record).slice(0, 2000)}\nEnd every reply with <record>short updated record: level, lessons, vocabulary, common mistakes, weak areas</record>. If you taught new words, then add <words>english = Urdu; english = Urdu</words>.`;
+    const system = `${custom || DEFAULT}\n${language}\nLearner type: ${String(kind).slice(0, 20) || "unknown"}. Choose examples to suit it.\nCurrent practice (overrides the normal lesson format): ${String(mode).slice(0, 400) || "normal lesson"}\nLearner name: ${account.displayName || "Learner"}.\nLearning record so far: ${String(record).slice(0, 2000)}\nEnd every reply with <record>short updated record: level, lessons, vocabulary, common mistakes, weak areas</record>. If you taught new words, then add <words>english = Urdu; english = Urdu</words>.`;
     const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] },
